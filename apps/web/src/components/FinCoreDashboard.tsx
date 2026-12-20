@@ -1410,7 +1410,13 @@ export default function FinCoreDashboard() {
         </div>
 
         <aside className="lg:col-span-4">
-          <AiAssistantPanel session={session} onMutated={refreshAll} />
+          <AiAssistantPanel
+            session={session}
+            onMutated={refreshAll}
+            onSessionRefresh={(tokens) =>
+              setSession((prev) => (prev ? { ...prev, ...tokens } : prev))
+            }
+          />
         </aside>
       </main>
     </div>

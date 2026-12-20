@@ -40,9 +40,11 @@ interface ApprovalItem {
 export function AiAssistantPanel({
   session,
   onMutated,
+  onSessionRefresh,
 }: {
   session: UserSession;
   onMutated: () => void;
+  onSessionRefresh?: (tokens: { accessToken: string; refreshToken: string }) => void;
 }) {
   const [tab, setTab] = useState<'chat' | 'approvals' | 'tools'>('chat');
   const [input, setInput] = useState('');
@@ -79,6 +81,51 @@ export function AiAssistantPanel({
     }
   };
 
+  const tryRefreshToken = async (): Promise<string | null> => {
+    try {
+      const r = await fetch(`${API_URL}/auth/refresh`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ refreshToken: session.refreshToken }),
+      });
+      if (!r.ok) return null;
+      const json = await r.json();
+      if (json?.data?.accessToken && json?.data?.refreshToken) {
+        onSessionRefresh?.({
+          accessToken: json.data.accessToken,
+          refreshToken: json.data.refreshToken,
+        });
+        return json.data.accessToken as string;
+      }
+      return null;
+    } catch {
+      return null;
+    }
+  };
+
+  const applyDonePayload = (assistantId: string, payload: Record<string, unknown>) => {
+    setMessages((prev) =>
+      prev.map((m) =>
+        m.id === assistantId
+          ? {
+              ...m,
+              text: String(payload.answer || ''),
+              status: String(payload.status || 'COMPLETED'),
+              citations: payload.citations as Citation[] | undefined,
+              stateTransitions: payload.stateTransitions as string[] | undefined,
+              promptVersion: payload.promptVersion as string | undefined,
+              requestId: payload.requestId as string | undefined,
+              confidence: payload.confidence as number | undefined,
+              approvalRequired: payload.approvalRequired as ChatMessage['approvalRequired'],
+            }
+          : m
+      )
+    );
+    if (payload.approvalRequired) {
+      void loadApprovals();
+    }
+  };
+
   const handleSend = async (promptOverride?: string) => {
     const text = (promptOverride ?? input).trim();
     if (!text || loading) return;
@@ -93,18 +140,55 @@ export function AiAssistantPanel({
     abortRef.current = controller;
 
     try {
-      const res = await fetch(`${API_URL}/ai/chat/stream`, {
+      let token = session.accessToken;
+      let res = await fetch(`${API_URL}/ai/chat/stream`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${session.accessToken}`,
+          Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({ message: text }),
         signal: controller.signal,
       });
 
+      // Attempt one silent token refresh on 401 before giving up
+      if (res.status === 401) {
+        const refreshed = await tryRefreshToken();
+        if (refreshed) {
+          token = refreshed;
+          res = await fetch(`${API_URL}/ai/chat/stream`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${token}`,
+            },
+            body: JSON.stringify({ message: text }),
+            signal: controller.signal,
+          });
+        }
+      }
+
+      if (res.status === 401) {
+        throw new Error('Your session expired (HTTP 401). Please sign out and sign in again to continue using AI Copilot.');
+      }
+
+      // Fallback cleanly to non-streaming /ai/chat if SSE stream is unavailable
       if (!res.ok || !res.body) {
-        throw new Error(`AI service unavailable (HTTP ${res.status}). Core banking workflows remain unaffected.`);
+        const fallback = await fetch(`${API_URL}/ai/chat`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({ message: text }),
+          signal: controller.signal,
+        });
+        if (!fallback.ok) {
+          throw new Error(`AI service unavailable (HTTP ${fallback.status}). Core banking workflows remain unaffected.`);
+        }
+        const json = await fallback.json();
+        applyDonePayload(assistantId, json.data);
+        return;
       }
 
       const reader = res.body.getReader();
@@ -128,26 +212,7 @@ export function AiAssistantPanel({
               prev.map((m) => (m.id === assistantId ? { ...m, text: m.text + payload.text } : m))
             );
           } else if (eventName === 'done') {
-            setMessages((prev) =>
-              prev.map((m) =>
-                m.id === assistantId
-                  ? {
-                      ...m,
-                      text: payload.answer,
-                      status: payload.status,
-                      citations: payload.citations,
-                      stateTransitions: payload.stateTransitions,
-                      promptVersion: payload.promptVersion,
-                      requestId: payload.requestId,
-                      confidence: payload.confidence,
-                      approvalRequired: payload.approvalRequired,
-                    }
-                  : m
-              )
-            );
-            if (payload.approvalRequired) {
-              void loadApprovals();
-            }
+            applyDonePayload(assistantId, payload);
           }
         }
       }

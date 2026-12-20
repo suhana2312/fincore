@@ -145,7 +145,15 @@ export const requireAuth = asyncHandler(async (req: Request, _res: Response, nex
   }>('SELECT id, revoked_at, expires_at, stepup_expires_at FROM sessions WHERE id = $1', [
     payload.sid,
   ]);
-  if (!session || session.revoked_at || new Date(session.expires_at).getTime() < Date.now()) {
+  // On ephemeral Vercel SQLite serverless instances, another container may have issued
+  // the signed JWT; allow cryptographically valid non-expired JWTs ONLY when no row exists
+  // (never bypassing revoked_at on an existing row, and strictly enforced on Postgres/local/Docker).
+  const allowEphemeralJwt =
+    !session && process.env.VERCEL === '1' && db.dialect === 'sqlite' && typeof payload.sid === 'string';
+  if (
+    !allowEphemeralJwt &&
+    (!session || session.revoked_at || new Date(session.expires_at).getTime() < Date.now())
+  ) {
     throw new AppError(401, 'UNAUTHORIZED', 'Session revoked or expired');
   }
 
@@ -164,12 +172,12 @@ export const requireAuth = asyncHandler(async (req: Request, _res: Response, nex
   }
 
   const stepupValid =
-    Boolean(session.stepup_expires_at) &&
-    new Date(session.stepup_expires_at as string).getTime() > Date.now();
+    Boolean(session?.stepup_expires_at) &&
+    new Date(session!.stepup_expires_at as string).getTime() > Date.now();
 
   req.user = {
     userId: user.id,
-    sessionId: session.id,
+    sessionId: session?.id || String(payload.sid),
     tenantId: user.tenant_id,
     email: user.email,
     fullName: user.full_name,
