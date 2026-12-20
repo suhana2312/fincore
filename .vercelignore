@@ -1,0 +1,14 @@
+node_modules
+**/node_modules
+.next
+**/.next
+.git
+/data/fincore.db*
+/data/backups
+/services
+/infra
+/docs
+/logs
+*.log
+.env
+.env.local

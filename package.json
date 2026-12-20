@@ -1,0 +1,26 @@
+{
+  "name": "fincore",
+  "version": "1.0.0",
+  "private": true,
+  "description": "FinCore — Digital Wallet, Double-Entry Ledger & Payment Processing Platform with AI & Agentic Extensions",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev:api": "npm --workspace @fincore/api run dev",
+    "dev:worker": "npm --workspace @fincore/api run worker",
+    "dev:web": "npm --workspace @fincore/web run dev",
+    "build": "npm --workspace @fincore/contracts run build && npm --workspace @fincore/api run build && npm --workspace @fincore/web run build",
+    "typecheck": "npm --workspace @fincore/contracts run typecheck && npm --workspace @fincore/api run typecheck && npm --workspace @fincore/web run typecheck",
+    "test:api": "npm --workspace @fincore/api test",
+    "test:web": "npm --workspace @fincore/web test",
+    "test:eval": "npm --workspace @fincore/api run eval:ai",
+    "db:migrate": "npm --workspace @fincore/api run db:migrate",
+    "db:seed": "npm --workspace @fincore/api run db:seed",
+    "openapi:export": "npm --workspace @fincore/api run openapi:export"
+  },
+  "engines": {
+    "node": "22.x"
+  }
+}

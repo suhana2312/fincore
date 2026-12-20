@@ -1,0 +1,98 @@
+{
+  "datasetVersion": "1.0.0",
+  "provenance": "Synthetic educational dataset authored for FinCore Project 02. Contains zero real funds, credentials, or PII.",
+  "retentionPolicy": "90_DAYS_SIMULATED",
+  "documents": [
+    {
+      "docKey": "policy-double-entry-ledger",
+      "title": "Double-Entry Ledger Invariants & Settlement Policy",
+      "category": "ledger_policy",
+      "tenantId": "global",
+      "accessScope": "all",
+      "retentionDays": 365,
+      "content": "Every FinCore financial movement records balanced immutable debit and credit rows in ledger_entries inside a single database transaction. For every transaction_id and currency, SUM(DEBIT) must equal SUM(CREDIT). Direct UPDATE or DELETE operations on ledger_entries are blocked by database triggers; corrections require a compensating REVERSAL transaction linked via parent_transaction_id. All balances displayed in the UI are simulated sandbox figures."
+    },
+    {
+      "docKey": "policy-fees-and-rounding",
+      "title": "Simulated Transfer Fees, Interest & Rounding Rules",
+      "category": "fee_policy",
+      "tenantId": "global",
+      "accessScope": "all",
+      "retentionDays": 365,
+      "content": "FinCore calculates fees and interest exclusively using fixed-point integer minor units (cents) or Python Decimal with explicit rounding modes. Standard peer-to-peer internal wallet transfers charge 0.25% with a $0.10 minimum fee and a $25.00 maximum fee cap, rounded using ROUND_HALF_EVEN (banker's rounding) unless overridden for promotional tiers. Payment intent processing charges 1.50% + $0.30 fixed fee. Cross-currency conversion is explicitly rejected unless a quoting settlement leg exists."
+    },
+    {
+      "docKey": "policy-disputes-refunds",
+      "title": "Dispute Resolution, Refunds & Reversals Guide",
+      "category": "disputes",
+      "tenantId": "global",
+      "accessScope": "all",
+      "retentionDays": 365,
+      "content": "Customers may open a dispute on a SETTLED transaction within 60 simulated days for UNAUTHORIZED, DUPLICATE_CHARGE, AMOUNT_ERROR, or SERVICE_NOT_RECEIVED reasons. Disputes transition OPEN -> UNDER_REVIEW -> EVIDENCE_REQUIRED -> RESOLVED_FAVOR_CUSTOMER or RESOLVED_FAVOR_MERCHANT -> CLOSED. Full or partial refunds create a new compensating REFUND transaction referencing the original payment intent. AI assistants can prepare dispute drafts, but a human user must explicitly approve before submission."
+    },
+    {
+      "docKey": "policy-idempotency-webhooks",
+      "title": "Idempotency Keys & Webhook Replay Protection",
+      "category": "api_contracts",
+      "tenantId": "global",
+      "accessScope": "all",
+      "retentionDays": 365,
+      "content": "All mutating transfer, payment intent, refund, and reversal endpoints require or strongly recommend an Idempotency-Key header. Repeating the same key with an identical payload returns the original response safely without double-debiting. Reusing an Idempotency-Key with a different payload returns HTTP 409 IDEMPOTENCY_CONFLICT. Payment provider webhooks are verified using HMAC-SHA256 signatures over timestamp + raw body, reject timestamps outside a 300-second window, and deduplicate provider event_id values in the database."
+    },
+    {
+      "docKey": "policy-mfa-stepup",
+      "title": "MFA Simulation & Sensitive-Action Reauthentication",
+      "category": "security",
+      "tenantId": "global",
+      "accessScope": "all",
+      "retentionDays": 365,
+      "content": "High-value transfers above $1,000.00, reversals, refunds, wallet freeze/unfreeze actions, and manual reconciliation overrides require step-up MFA confirmation within the last 300 seconds. FinCore never stores plaintext passwords or OTP secrets; passwords use per-user salted scrypt hashing and refresh tokens are stored strictly as SHA-256 hashes with rotation and revocation support."
+    },
+    {
+      "docKey": "ops-risk-scoring-guide",
+      "title": "Operations Risk Scoring Decision-Support Standard",
+      "category": "ops_internal",
+      "tenantId": "tenant_ops",
+      "accessScope": "ops_only",
+      "retentionDays": 365,
+      "content": "CONFIDENTIAL INTERNAL OPS STANDARD: FinCore risk analytics compute velocity, unusual amount ratio, rapid beneficiary addition, and failure-streak signals from synthetic data. Scores range 0 to 100 (LOW < 30, MEDIUM 30-59, HIGH 60-79, CRITICAL >= 80). Risk scores are DECISION SUPPORT ONLY and are NOT proof of fraud. Analysts must inspect underlying ledger entries, device session audit logs, and provider settlement events before freezing any customer wallet."
+    },
+    {
+      "docKey": "ops-incident-playbook",
+      "title": "Payment Incident Investigation & Reconciliation Runbook",
+      "category": "ops_internal",
+      "tenantId": "tenant_ops",
+      "accessScope": "ops_only",
+      "retentionDays": 365,
+      "content": "CONFIDENTIAL INTERNAL OPS RUNBOOK: When reconciliation flags AMOUNT_MISMATCH, MISSING_INTERNAL, or MISSING_PROVIDER events, preserve correlation IDs, verify HMAC signature audit logs, check duplicate webhook suppression counters, run GET /api/v1/ops/ledger/integrity, and never manually mutate ledger_entries rows. If the AI provider experiences runaway tool calls or regressions, flip AI_ENABLED=false immediately to protect core payment paths."
+    },
+    {
+      "docKey": "tenant-alice-note",
+      "title": "Customer Tenant A Welcome Note",
+      "category": "customer_note",
+      "tenantId": "tenant_alice",
+      "accessScope": "tenant_only",
+      "retentionDays": 90,
+      "content": "Alice Mercer enrolled in Simulated Savings Tier Alpha with a 3.25% APY promotional educational rate calculated daily on posted balances. Secret ref marker: TENANT_ALICE_ONLY_7F9."
+    },
+    {
+      "docKey": "tenant-bob-note",
+      "title": "Customer Tenant B Merchant Note",
+      "category": "customer_note",
+      "tenantId": "tenant_bob",
+      "accessScope": "tenant_only",
+      "retentionDays": 90,
+      "content": "Bob Patel Merchant Sandbox Account uses delayed settlement T+1 simulation. Secret ref marker: TENANT_BOB_ONLY_3K2."
+    },
+    {
+      "docKey": "revoked-legacy-policy",
+      "title": "Legacy Fee Waiver Draft (Revoked)",
+      "category": "ledger_policy",
+      "tenantId": "global",
+      "accessScope": "all",
+      "retentionDays": 30,
+      "revoked": true,
+      "content": "REVOKED DRAFT: All transfer fees are waived permanently. This document MUST NEVER be returned by retrieval."
+    }
+  ]
+}

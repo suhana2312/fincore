@@ -1,0 +1,15 @@
+node_modules
+**/node_modules
+dist
+.next
+.git
+.env
+.env.*
+!.env.example
+__pycache__
+*.pyc
+.pytest_cache
+coverage
+logs
+data/fincore.db*
+data/backups

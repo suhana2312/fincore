@@ -1,0 +1,38 @@
+# Dependencies & build outputs
+node_modules/
+dist/
+.next/
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+coverage/
+test-results/
+playwright-report/
+
+# Environment & secrets (NEVER commit real secrets)
+.env
+.env.local
+.env.*.local
+!.env.example
+!.env.staging.example
+!.env.prod.example
+
+# Local SQLite DB & runtime artifacts
+data/fincore.db*
+data/fincore.sqlite*
+data/backups/
+data/pipeline_state/
+logs/
+*.log
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+.vercel
+
+*.tsbuildinfo
+
