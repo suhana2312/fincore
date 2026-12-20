@@ -1,0 +1,88 @@
+name: FinCore Secure CI/CD & AI Quality Gates
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      run_live_llm_smoke:
+        description: "Optional gated live LLM provider smoke test (requires secrets)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  security-events: write
+
+jobs:
+  verify-node:
+    name: Typecheck, Build, API/Web Tests & Deterministic AI Eval
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run build
+      - name: Verify database migrations and seed idempotency
+        run: npm run db:migrate && npm run db:seed
+      - run: npm run test:api
+      - run: npm run test:web
+      - name: Deterministic AI Evaluation Gate (blocks merge on safety/grounding regression)
+        run: npm run test:eval
+      - name: Dependency vulnerability scan (report high/critical advisories)
+        run: npm audit --audit-level=high
+        continue-on-error: true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fincore-ai-eval-report
+          path: docs/evidence/ai-eval-report.json
+
+  verify-python:
+    name: Python Decimal, Risk Analytics & ASGI Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r services/analytics/requirements.txt
+      - run: python -m unittest discover -s services/analytics/tests -v
+
+  secret-scan:
+    name: Secret & Credential Hygiene Scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify no real private keys or hardcoded sk- tokens
+        run: |
+          if grep -rnE "BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY|sk-[A-Za-z0-9]{20,}" --exclude-dir=.git --exclude="*.example" .; then
+            echo "Potential secret detected!" && exit 1
+          fi
+          echo "Secret hygiene check passed."
+
+  docker-build:
+    name: Build Non-Root Container Images
+    needs: [verify-node, verify-python, secret-scan]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -f infra/docker/Dockerfile.api -t fincore-api:${{ github.sha }} .
+      - run: docker build -f infra/docker/Dockerfile.web -t fincore-web:${{ github.sha }} .
+      - run: docker build -f infra/docker/Dockerfile.analytics -t fincore-analytics:${{ github.sha }} .
+
+  staging-deploy-template:
+    name: Staging Deploy & Rollback Gate
+    needs: [docker-build]
+    if: github.ref == 'refs/heads/main'
+    environment: staging
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          echo "Staging rollout gate: deploy immutable SHA tag ${{ github.sha }}"
+          echo "Probe /ready and /api/v1/ops/ledger/integrity; rollback tag on failure."

@@ -1,0 +1,28 @@
+# FinCore API & Worker — Multi-stage non-root Docker image
+FROM node:22-alpine AS builder
+WORKDIR /app
+COPY package*.json tsconfig.base.json ./
+COPY packages/contracts/package.json packages/contracts/
+COPY apps/api/package.json apps/api/
+RUN npm ci --workspace @fincore/contracts --workspace @fincore/api --include-workspace-root=false
+COPY packages/contracts packages/contracts
+COPY apps/api apps/api
+RUN npm --workspace @fincore/contracts run build && npm --workspace @fincore/api run build
+
+FROM node:22-alpine AS runtime
+RUN addgroup -S fincore && adduser -S fincore -G fincore
+WORKDIR /app
+ENV NODE_ENV=production
+COPY --from=builder --chown=fincore:fincore /app/node_modules ./node_modules
+COPY --from=builder --chown=fincore:fincore /app/packages/contracts ./packages/contracts
+COPY --from=builder --chown=fincore:fincore /app/apps/api/dist ./apps/api/dist
+COPY --from=builder --chown=fincore:fincore /app/apps/api/db ./apps/api/db
+COPY --from=builder --chown=fincore:fincore /app/apps/api/package.json ./apps/api/package.json
+COPY --chown=fincore:fincore prompts ./prompts
+COPY --chown=fincore:fincore data/knowledge_corpus.json ./data/knowledge_corpus.json
+COPY --chown=fincore:fincore data/ai_eval_dataset.json ./data/ai_eval_dataset.json
+USER fincore
+EXPOSE 4000
+HEALTHCHECK --interval=15s --timeout=5s --start-period=15s --retries=3 \
+  CMD wget -qO- http://127.0.0.1:4000/ready || exit 1
+CMD ["node", "apps/api/dist/server.js"]

@@ -1,0 +1,6 @@
+{
+  "framework": "nextjs",
+  "installCommand": "npm install",
+  "buildCommand": "npm --workspace @fincore/contracts run build && npm --workspace @fincore/api run build && npm --workspace @fincore/web run build",
+  "outputDirectory": "apps/web/.next"
+}

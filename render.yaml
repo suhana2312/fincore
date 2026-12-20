@@ -1,0 +1,56 @@
+# Render Blueprint — Production Hosting for FinCore (Assessments 09 & 14)
+# Usage: https://dashboard.render.com -> New -> Blueprint -> select your GitHub repo (e.g. suhana2312/fincore)
+# Note: Uses embedded ACID SQLite by default so it deploys cleanly alongside an existing free Render Postgres DB.
+# To use PostgreSQL 16 + pgvector instead, attach a managed Postgres DB and set DATABASE_URL + PG_SSL=true.
+
+services:
+  - type: web
+    name: fincore-analytics
+    runtime: docker
+    dockerfilePath: ./infra/docker/Dockerfile.analytics
+    dockerContext: .
+    plan: free
+    healthCheckPath: /ready
+    envVars:
+      - key: ANALYTICS_API_KEY
+        generateValue: true
+      - key: ANALYTICS_REQUIRE_API_KEY
+        value: "true"
+
+  - type: web
+    name: fincore-api
+    runtime: docker
+    dockerfilePath: ./infra/docker/Dockerfile.api
+    dockerContext: .
+    plan: free
+    healthCheckPath: /ready
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: APP_ENV
+        value: staging
+      - key: PORT
+        value: "4000"
+      - key: DATABASE_URL
+        value: sqlite:/tmp/fincore.db
+      - key: JWT_ACCESS_SECRET
+        generateValue: true
+      - key: JWT_REFRESH_SECRET
+        generateValue: true
+      - key: WEBHOOK_SIGNING_SECRET
+        generateValue: true
+      - key: ANALYTICS_API_KEY
+        fromService:
+          type: web
+          name: fincore-analytics
+          envVarKey: ANALYTICS_API_KEY
+      - key: ANALYTICS_SERVICE_URL
+        value: https://fincore-analytics.onrender.com
+      - key: AI_ENABLED
+        value: "true"
+      - key: AI_PROVIDER
+        value: mock
+      - key: AI_ACTIVE_PROMPT_VERSION
+        value: v1.1.0
+      - key: CORS_ORIGIN
+        value: https://fincore.vercel.app,http://localhost:3000

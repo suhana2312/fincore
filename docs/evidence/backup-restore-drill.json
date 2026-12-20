@@ -1,0 +1,15 @@
+{
+  "drillAt": "2026-12-20T13:00:19.922Z",
+  "durationMs": 94,
+  "encryption": "AES-256-GCM",
+  "backupSizeBytes": 393216,
+  "sourceSha256": "9d5836bda68f253f9ea5f1b29496ecd1ce785642a7f0d2a079c90690bf103935",
+  "restoredSha256": "9d5836bda68f253f9ea5f1b29496ecd1ce785642a7f0d2a079c90690bf103935",
+  "checksumMatch": true,
+  "restoredTransactions": 9,
+  "restoredLedgerEntries": 18,
+  "ledgerDebitsCents": 1960931,
+  "ledgerCreditsCents": 1960931,
+  "ledgerBalanced": true,
+  "rtoSeconds": 0.094
+}

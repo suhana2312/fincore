@@ -1,0 +1,86 @@
+{
+  "info": {
+    "name": "FinCore API v1 (Simulated Sandbox)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Complete collection for Project 02 FinCore — Auth, MFA, Wallets, Transfers, Payment Intents, Webhooks, Ops & AI/MCP."
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:4000/api/v1" },
+    { "key": "accessToken", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "1. Auth — Login (Customer Alice)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/auth/login",
+        "body": { "mode": "raw", "raw": "{\"email\":\"alice@fincore.sim\",\"password\":\"FinCore!User2026\"}" }
+      }
+    },
+    {
+      "name": "2. Auth — Verify Simulated MFA Step-Up",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "url": "{{baseUrl}}/auth/mfa/verify",
+        "body": { "mode": "raw", "raw": "{\"code\":\"123456\"}" }
+      }
+    },
+    {
+      "name": "3. Wallets — List My Wallets",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+        "url": "{{baseUrl}}/wallets"
+      }
+    },
+    {
+      "name": "4. Transfers — Atomic Transfer (Idempotent)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+          { "key": "Idempotency-Key", "value": "postman_demo_001" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "url": "{{baseUrl}}/transfers",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"fromWalletId\":\"acc_alice_usd\",\"toWalletId\":\"acc_bob_usd\",\"amountCents\":2500,\"currency\":\"USD\",\"memo\":\"Postman test\"}"
+        }
+      }
+    },
+    {
+      "name": "5. Ops — Ledger Integrity Check",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+        "url": "{{baseUrl}}/ops/ledger/integrity"
+      }
+    },
+    {
+      "name": "6. AI — Grounded Chat",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "url": "{{baseUrl}}/ai/chat",
+        "body": { "mode": "raw", "raw": "{\"message\":\"What are the transfer fees and rounding rules?\"}" }
+      }
+    },
+    {
+      "name": "7. AI — List MCP Tool Catalog",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+        "url": "{{baseUrl}}/ai/tools"
+      }
+    }
+  ]
+}
