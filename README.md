@@ -2,6 +2,15 @@
 
 > **Educational Simulation Notice**: FinCore is a simulated FinTech & Digital Banking platform built for **Project 02**. No real funds, banking credentials, or PII are processed. All balances, transfers, payments, and risk scores use synthetic sandbox data.
 
+## Live Demo & Public Links
+
+- **Live Web Application:** [https://fincore-alpha.vercel.app](https://fincore-alpha.vercel.app)
+- **Alternate Alias:** [https://fincore-suhana21.vercel.app](https://fincore-suhana21.vercel.app)
+- **Live OpenAPI 3.1 Spec:** [https://fincore-alpha.vercel.app/api/v1/openapi.json](https://fincore-alpha.vercel.app/api/v1/openapi.json)
+- **GitHub Repository:** [https://github.com/suhana2312/fincore](https://github.com/suhana2312/fincore)
+
+> Use any of the **One-Click Demo Role** buttons on the sign-in page (`Customer (Alice)`, `Merchant (Bob)`, `Support Agent`, `Ops Analyst`, `Finance Admin`, or `Platform Admin`). Use simulated OTP **`123456`** for MFA step-up actions.
+
 ## Quick Start (Local Zero-Dependency Mode)
 
 ```bash
@@ -12,9 +21,9 @@ npm install
 npm run build
 
 # 3. Run automated verification suites
-npm run test:api        # Vitest + Supertest (auth, ledger, concurrency, webhooks, AI)
+npm run test:api        # Vitest + Supertest (auth, RBAC, ledger, concurrency, webhooks, incidents, AI)
 npm run test:web        # Web money & rounding utilities
-npm run test:eval       # Deterministic 12-case AI evaluation harness
+npm run test:eval       # Deterministic 14-case AI evaluation harness
 python -m unittest discover -s services/analytics/tests -v
 
 # 4. Optional drills & contract exports
